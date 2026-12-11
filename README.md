@@ -27,7 +27,8 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 | # | Notebook | Question | Methods | Scored against | Status |
 |---|---|---|---|---|---|
 | 00 | [Simulator](notebooks/00_simulator.ipynb) | What does the UA world look like? | adstock, Hill saturation, seasonality, funnel | — | ✅ |
-| 01 | Forecasting | Installs and revenue for the next 8 weeks? | seasonal naive, ETS/ARIMA, LightGBM with lags, rolling-origin backtests, conformal intervals | held-out weeks; M5 public data | ⏳ |
+| 01 | [Forecasting](notebooks/01_forecasting.ipynb) | Installs and revenue for the next 8 weeks? | seasonal naive, ETS/ARIMA, LightGBM with lags and spend plan, rolling-origin backtests, conformal intervals | 6 held-out 8-week windows | ✅ |
+| 01b | Forecasting on real data | Does the pipeline hold up outside the simulator? | same pipeline | M5 (Walmart, public) | ⏳ |
 | 02 | Geo holdout DiD | How many installs does *social* really drive? | diff-in-diff, event study, synthetic control, power/MDE | `holdout_truth` | ⏳ |
 | 03 | Paywall RDD | Does a discount shown above an engagement score lift conversion? | sharp RDD, bandwidth choice, density and placebo tests | known jump at the cutoff | ⏳ |
 | 04 | Win-back uplift | Who should receive the offer? | T-/X-learner, causal forest, Qini/AUUC | Criteo Uplift / Hillstrom (real, randomized) | ⏳ |
@@ -39,6 +40,23 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 - 5 paid channels: search, social, video (flighted), ad network, influencer (flighted).
 - True marginal CPI at the planned budget ranges from about **$1.9 (influencer) to $5.1 (ad network)**, while average
   CPIs all sit between $1.5 and $1.9. Average CPI hides where the next dollar should go, and notebook 05 checks whether an MMM can see it.
+
+## Results so far
+
+**01 · Forecasting** (installs, 6 rolling-origin windows of 56 days)
+
+| Model | WAPE | MASE | 80% interval coverage |
+|---|---|---|---|
+| LightGBM + spend plan | **6.2%** | 0.86 | 67% |
+| AutoARIMA | 7.0% | 1.00 | 67% |
+| AutoETS | 7.4% | 1.03 | 65% |
+| Seasonal naive | 7.5% | 1.05 | 66% |
+| LightGBM, no spend | 8.0% | 1.10 | 70% |
+
+- Using the spend plan is what beats the baselines. Without it, LightGBM is worse than the seasonal naive.
+- For **revenue** the ranking flips: AutoETS wins 5 of 6 windows. Pick the model per target, by backtest.
+- Conformal 80% intervals covered only ~65–70%, with some windows far lower around regime changes. This is reported, not hidden.
+- Asked "what if social spend +30%?", the forecasting model predicts **42% of the true lift**: budget scenarios need causal models (02, 05), not forecasters.
 
 ## Quick start
 
