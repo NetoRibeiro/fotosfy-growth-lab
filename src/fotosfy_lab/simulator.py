@@ -98,6 +98,13 @@ class SimulationConfig:
     geo_spend_noise_sd: float = 0.20
     geo_channel_mix_sd: float = 0.30
     trial_days: int = 7
+    # Unobserved national demand shocks (press, virality): AR(1) on log demand with this stationary sd.
+    # Off by default. Channels listed in spend_demand_elasticity raise spend when demand is up (e.g. search
+    # auto-bidding captures more queries), which confounds a naive MMM.
+    demand_shock_sd: float = 0.0
+    demand_shock_phi: float = 0.9
+    spend_demand_elasticity: tuple[tuple[str, float], ...] = ()
+    demand_index_noise_sd: float = 0.03
     holdout: GeoHoldout | None = field(
         default_factory=lambda: GeoHoldout("social", "2028-09-04", "2028-10-15")
     )
@@ -109,6 +116,8 @@ class SimulationResult:
     panel: pd.DataFrame  # observed data: one row per geo x date
     truth: pd.DataFrame  # expected baseline and per-channel contributions, same rows
     holdout_truth: dict | None
+    # Observed, noisy index of the unobserved demand shocks (like app-store search interest); None if shocks are off.
+    demand_index: pd.Series | None = None
 
     @property
     def channel_names(self) -> list[str]:
@@ -215,6 +224,21 @@ def simulate(cfg: SimulationConfig | None = None) -> SimulationResult:
 
     # Spend: national budget split by market size, a persistent geo x channel mix and daily noise.
     national = _national_spend(cfg, rng)
+    shock = np.ones(T)
+    demand_index = None
+    if cfg.demand_shock_sd > 0:
+        srng = np.random.default_rng([cfg.seed, 1])  # separate stream: other draws stay identical
+        phi, sd = cfg.demand_shock_phi, cfg.demand_shock_sd
+        z = np.empty(T)
+        z[0] = srng.normal(0.0, sd)
+        for t in range(1, T):
+            z[t] = phi * z[t - 1] + srng.normal(0.0, sd * np.sqrt(1 - phi**2))
+        shock = np.exp(z - sd**2 / 2)
+        demand_index = pd.Series(shock * srng.lognormal(0.0, cfg.demand_index_noise_sd, T), index=dates,
+                                 name="demand_index")
+        for name, elasticity in cfg.spend_demand_elasticity:
+            i = channel_names.index(name)
+            national[i] = national[i] * np.exp(elasticity * z - (elasticity * sd) ** 2 / 2)
     sd_mix, sd_day = cfg.geo_channel_mix_sd, cfg.geo_spend_noise_sd
     mix = rng.lognormal(-sd_mix**2 / 2, sd_mix, (G, 1, C))
     daily = rng.lognormal(-sd_day**2 / 2, sd_day, (G, T, C))
@@ -222,7 +246,7 @@ def simulate(cfg: SimulationConfig | None = None) -> SimulationResult:
 
     # Geo-level demand: shared seasonality with a small persistent geo-specific amplitude.
     geo_amp = rng.normal(1.0, 0.15, (G, 1))
-    demand = 1.0 + geo_amp * (_demand(cfg, dates)[None, :] - 1.0)
+    demand = (1.0 + geo_amp * (_demand(cfg, dates)[None, :] - 1.0)) * shock[None, :]
     trend = np.exp(cfg.organic_growth * np.arange(T) / 365.25)
 
     treated = np.zeros(G, dtype=bool)
@@ -304,4 +328,4 @@ def simulate(cfg: SimulationConfig | None = None) -> SimulationResult:
         index=idx,
     ).reset_index()
 
-    return SimulationResult(cfg, panel, truth, holdout_truth)
+    return SimulationResult(cfg, panel, truth, holdout_truth, demand_index)

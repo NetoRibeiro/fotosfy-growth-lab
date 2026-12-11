@@ -32,7 +32,7 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 | 02 | [Geo holdout DiD](notebooks/02_geo_holdout_did.ipynb) | How many installs does *social* really drive? | diff-in-diff, TWFE, event study, synthetic control, randomization inference, power/MDE | `holdout_truth` + 30 simulated worlds | ✅ |
 | 03 | [Paywall RDD](notebooks/03_paywall_rdd.ipynb) | Does a discount shown above an engagement score lift conversion, and does it pay? | sharp and fuzzy RDD (`rdrobust`), bandwidth sensitivity, density test, covariate balance, placebo cutoffs | known effect at the cutoff + 40 simulated worlds | ✅ |
 | 04 | [Win-back uplift](notebooks/04_winback_uplift.ipynb) | Who should receive the offer, and which one? | S-/T-/X-learner, transformed outcome vs. a response model, Qini curves, IPW policy value and targeting profit | Hillstrom (real, randomized) + synthetic users with known individual effects | ✅ |
-| 05 | MMM + allocation | How should the budget be split? | Bayesian MMM calibrated with the lift test, constrained optimizer | true response curves and true optimum | ⏳ |
+| 05 | [MMM + allocation](notebooks/05_mmm_allocation.ipynb) | How should the budget be split? | Bayesian MMM (NumPyro), demand control, calibration and validation with a geo test, constrained optimizer with guardrails | true response curves and true optimum | ✅ |
 
 ## The scenario in numbers (default seed)
 
@@ -41,7 +41,7 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 - True marginal CPI at the planned budget ranges from about **$1.9 (influencer) to $5.1 (ad network)**, while average
   CPIs all sit between $1.5 and $1.9. Average CPI hides where the next dollar should go, and notebook 05 checks whether an MMM can see it.
 
-## Results so far
+## Results
 
 **01 · Forecasting** (installs, 6 rolling-origin windows of 56 days)
 
@@ -99,6 +99,20 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 - **Targeting decides profit near break-even.** With illustrative economics (\$10 per incremental visit, \$0.80 per offer), e-mailing everyone loses about \$43 per 1,000 customers while the top 15–20% earns about \$45, averaged over 10 held-out halves.
 - Choosing the men's or women's e-mail per customer (by rule or by model) did **not** measurably beat sending everyone the men's e-mail (+0.3 pp, 95% CI −0.5 to +1.0).
 
+**05 · MMM and budget allocation** (world where search spend follows unobserved demand shocks; search geo test as in 02)
+
+| Bayesian MMM | Search credit vs. truth | Test result it implies (measured: 11,200) | Reallocation within ±10%: share of the attainable gain | Free reallocation (50–200%) |
+|---|---|---|---|---|
+| Plain | +163% | 30,100 | −38% | −141 installs/day |
+| + geo-test calibration | +46% | 18,500 | −38% | −104 |
+| + demand control | +11% | 12,000 | **94%** | −32 |
+| + both | +6% | 11,500 | **94%** | −32 |
+
+- A plain MMM credits demand it can't see to the channel that follows demand. The geo test exposes it immediately (30,100 implied vs. 11,200 measured).
+- Calibrating a misspecified MMM with one test moves the error to another channel (ad network +443%). The fix was a demand control; the test's main value was as a validation check.
+- Even the best MMM gets marginal CPIs wrong (search \$1.69 vs. a true \$2.76): a lift test pins a curve's level at today's spend, not its slope. Unconstrained reallocation loses installs; guarded ±10% steps capture 94% of the gain.
+- Today's split is already within 1.7% of the true optimum, so the main job of the MMM here is to avoid moving budget the wrong way.
+
 ## Quick start
 
 ```bash
@@ -125,6 +139,7 @@ sim.holdout_truth  # the effect a geo experiment should recover
 - **Observed spend is clean.** In production, spend and installs come from ad platforms and an MMP with attribution noise, delays and
   privacy limits (SKAdNetwork / AdAttributionKit on iOS). Here the lab sees exact daily geo-level spend.
 - **Funnel rates are assumptions**, not benchmarks, and the funnel stops at the first payment (no renewals/LTV curve yet).
+- **The MMM has the simulator's functional form** (adstock + Hill + multiplicative seasonality) and is fitted on one world and one seed, because each fit takes minutes. Real MMMs never get the curve shape for free.
 - **Hillstrom is a 2008 US retail e-mail test**, not app users: it is used for its real randomization, and its lessons are about method, not Fotosfy's numbers. The notebook downloads it (~4 MB) from MineThatData and checks its SHA-256.
 - **Methods that work here can still fail in production** when their identification assumptions break (parallel trends, no manipulation at the cutoff, randomization).
   Each notebook states those assumptions and what would break them.
