@@ -116,7 +116,7 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 ## Quick start
 
 ```bash
-git clone https://github.com/<your-user>/fotosfy-growth-lab.git
+git clone https://github.com/NetoRibeiro/fotosfy-growth-lab.git
 cd fotosfy-growth-lab
 pip install -e ".[dev]"
 pytest
