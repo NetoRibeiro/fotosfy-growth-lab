@@ -29,7 +29,7 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 | 00 | [Simulator](notebooks/00_simulator.ipynb) | What does the UA world look like? | adstock, Hill saturation, seasonality, funnel | — | ✅ |
 | 01 | [Forecasting](notebooks/01_forecasting.ipynb) | Installs and revenue for the next 8 weeks? | seasonal naive, ETS/ARIMA, LightGBM with lags and spend plan, rolling-origin backtests, conformal intervals | 6 held-out 8-week windows | ✅ |
 | 01b | Forecasting on real data | Does the pipeline hold up outside the simulator? | same pipeline | M5 (Walmart, public) | ⏳ |
-| 02 | Geo holdout DiD | How many installs does *social* really drive? | diff-in-diff, event study, synthetic control, power/MDE | `holdout_truth` | ⏳ |
+| 02 | [Geo holdout DiD](notebooks/02_geo_holdout_did.ipynb) | How many installs does *social* really drive? | diff-in-diff, TWFE, event study, synthetic control, randomization inference, power/MDE | `holdout_truth` + 30 simulated worlds | ✅ |
 | 03 | Paywall RDD | Does a discount shown above an engagement score lift conversion? | sharp RDD, bandwidth choice, density and placebo tests | known jump at the cutoff | ⏳ |
 | 04 | Win-back uplift | Who should receive the offer? | T-/X-learner, causal forest, Qini/AUUC | Criteo Uplift / Hillstrom (real, randomized) | ⏳ |
 | 05 | MMM + allocation | How should the budget be split? | Bayesian MMM calibrated with the lift test, constrained optimizer | true response curves and true optimum | ⏳ |
@@ -57,6 +57,20 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 - For **revenue** the ranking flips: AutoETS wins 5 of 6 windows. Pick the model per target, by backtest.
 - Conformal 80% intervals covered only ~65–70%, with some windows far lower around regime changes. This is reported, not hidden.
 - Asked "what if social spend +30%?", the forecasting model predicts **42% of the true lift**: budget scenarios need causal models (02, 05), not forecasters.
+
+**02 · Geo holdout** (social off for 6 weeks in 20 of 40 geos, randomized within country; 30 simulated worlds)
+
+| Estimator | Bias | RMSE | 95% CI coverage |
+|---|---|---|---|
+| Synthetic control | +1.1% | **6.7%** | — |
+| TWFE / DiD normalized by market share | +1.7% | 7.0% | 93% |
+| DiD in levels | +5.1% | 18.2% | — |
+| Naive post-period difference | +35.7% | 163.6% | — |
+
+- Default world: TWFE estimates 20.4 installs lost per treated geo per day (95% CI 17.7–23.0) vs. a true 18.7. Randomization inference p < 0.001.
+- Event study: flat pre-trends, a clear effect during the test, no meaningful carryover after.
+- Power analysis on placebo tests: even 2 weeks detect social (MDE ≈ 20% of its effect). This is how to size tests for smaller channels.
+- Incremental CPI of social: **$1.42 estimated (95% CI 1.26–1.63) vs. $1.55 true**. That is the channel's *average* iCPI; its *marginal* CPI is about $3.17, which is why reallocation needs the MMM (05).
 
 ## Quick start
 

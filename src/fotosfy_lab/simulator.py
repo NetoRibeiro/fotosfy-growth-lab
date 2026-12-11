@@ -275,6 +275,8 @@ def simulate(cfg: SimulationConfig | None = None) -> SimulationResult:
             "att_installs_per_geo_day": float(lost[:, window].mean()),
             # Carryover: installs still lost after the channel came back on (adstock refills).
             "installs_lost_after_window": float(lost[:, after].sum()),
+            # Spend the plan had for the treated geos in the window and that was not spent.
+            "spend_withheld_usd": float(spend_bau[np.ix_(treated, window, [c_idx])].sum()),
         }
 
     idx = pd.MultiIndex.from_product([geos["geo"], dates], names=["geo", "date"])
