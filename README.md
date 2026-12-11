@@ -30,7 +30,7 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 | 01 | [Forecasting](notebooks/01_forecasting.ipynb) | Installs and revenue for the next 8 weeks? | seasonal naive, ETS/ARIMA, LightGBM with lags and spend plan, rolling-origin backtests, conformal intervals | 6 held-out 8-week windows | ✅ |
 | 01b | Forecasting on real data | Does the pipeline hold up outside the simulator? | same pipeline | M5 (Walmart, public) | ⏳ |
 | 02 | [Geo holdout DiD](notebooks/02_geo_holdout_did.ipynb) | How many installs does *social* really drive? | diff-in-diff, TWFE, event study, synthetic control, randomization inference, power/MDE | `holdout_truth` + 30 simulated worlds | ✅ |
-| 03 | Paywall RDD | Does a discount shown above an engagement score lift conversion? | sharp RDD, bandwidth choice, density and placebo tests | known jump at the cutoff | ⏳ |
+| 03 | [Paywall RDD](notebooks/03_paywall_rdd.ipynb) | Does a discount shown above an engagement score lift conversion, and does it pay? | sharp and fuzzy RDD (`rdrobust`), bandwidth sensitivity, density test, covariate balance, placebo cutoffs | known effect at the cutoff + 40 simulated worlds | ✅ |
 | 04 | Win-back uplift | Who should receive the offer? | T-/X-learner, causal forest, Qini/AUUC | Criteo Uplift / Hillstrom (real, randomized) | ⏳ |
 | 05 | MMM + allocation | How should the budget be split? | Bayesian MMM calibrated with the lift test, constrained optimizer | true response curves and true optimum | ⏳ |
 
@@ -71,6 +71,20 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 - Event study: flat pre-trends, a clear effect during the test, no meaningful carryover after.
 - Power analysis on placebo tests: even 2 weeks detect social (MDE ≈ 20% of its effect). This is how to size tests for smaller channels.
 - Incremental CPI of social: **$1.42 estimated (95% CI 1.26–1.63) vs. $1.55 true**. That is the channel's *average* iCPI; its *marginal* CPI is about $3.17, which is why reallocation needs the MMM (05).
+
+**03 · Paywall RDD** (40% discount shown to trial users with engagement score ≥ 60; 40,000 simulated users)
+
+| | Estimate | Truth |
+|---|---|---|
+| Naive offered vs. not offered | +33.5 pp | +6.0 pp |
+| RD (`rdrobust`, robust 95% CI) | **+6.8 pp** (2.6 to 11.9) | +6.0 pp |
+| RD on first-year revenue per trial user | **−$2.13** (−3.08 to −1.00) | −$2.37 |
+
+- Across 40 worlds: bias +0.75 pp, RMSE 2.2 pp, robust CI coverage 90% (nominal 95%).
+- Validity checks: density test, covariate balance (including one honest false alarm, handled by re-estimating with covariates), placebo cutoffs, bandwidth sensitivity.
+- In a manipulated scenario the estimate jumps to +14.5 pp, and the density test flags it (p < 0.001).
+- Fuzzy RD (80% compliance, 10% leakage) recovers +7.2 pp vs. a true +6.0 pp.
+- **Decision:** the discount raises conversion but loses about a quarter of first-year revenue per user at the cutoff.
 
 ## Quick start
 

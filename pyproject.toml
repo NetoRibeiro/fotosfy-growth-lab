@@ -17,6 +17,8 @@ dependencies = [
     "lightgbm>=4.0",
     "scipy>=1.11",
     "pyfixest>=0.30",
+    "rdrobust>=1.3",
+    "rddensity>=2.5",
 ]
 
 [project.optional-dependencies]
