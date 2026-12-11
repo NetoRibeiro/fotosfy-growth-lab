@@ -31,7 +31,7 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 | 01b | Forecasting on real data | Does the pipeline hold up outside the simulator? | same pipeline | M5 (Walmart, public) | ⏳ |
 | 02 | [Geo holdout DiD](notebooks/02_geo_holdout_did.ipynb) | How many installs does *social* really drive? | diff-in-diff, TWFE, event study, synthetic control, randomization inference, power/MDE | `holdout_truth` + 30 simulated worlds | ✅ |
 | 03 | [Paywall RDD](notebooks/03_paywall_rdd.ipynb) | Does a discount shown above an engagement score lift conversion, and does it pay? | sharp and fuzzy RDD (`rdrobust`), bandwidth sensitivity, density test, covariate balance, placebo cutoffs | known effect at the cutoff + 40 simulated worlds | ✅ |
-| 04 | Win-back uplift | Who should receive the offer? | T-/X-learner, causal forest, Qini/AUUC | Criteo Uplift / Hillstrom (real, randomized) | ⏳ |
+| 04 | [Win-back uplift](notebooks/04_winback_uplift.ipynb) | Who should receive the offer, and which one? | S-/T-/X-learner, transformed outcome vs. a response model, Qini curves, IPW policy value and targeting profit | Hillstrom (real, randomized) + synthetic users with known individual effects | ✅ |
 | 05 | MMM + allocation | How should the budget be split? | Bayesian MMM calibrated with the lift test, constrained optimizer | true response curves and true optimum | ⏳ |
 
 ## The scenario in numbers (default seed)
@@ -86,6 +86,19 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 - Fuzzy RD (80% compliance, 10% leakage) recovers +7.2 pp vs. a true +6.0 pp.
 - **Decision:** the discount raises conversion but loses about a quarter of first-year revenue per user at the cutoff.
 
+**04 · Win-back uplift** (Hillstrom e-mail experiment, real and randomized, plus 40,000 synthetic lapsed users with known individual effects)
+
+| | Qini coefficient (higher is better) |
+|---|---|
+| Synthetic: oracle (true effect) / S-learner / X-learner / response model | 0.28 / 0.18 / 0.15 / 0.03 |
+| Hillstrom men's e-mail, visits, 10 train/test splits: response model | **0.049 ± 0.013** (best in 10 of 10) |
+| Same, best uplift learner (S-learner) | 0.019 ± 0.016 |
+
+- **Uplift ≠ response.** In the synthetic world the users most likely to come back are not the ones the offer moves, and a response model is barely better than random. The meta-learners recover the true effects (correlation 0.6–0.75).
+- **On the real campaign the response model wins**, because there uplift grows with baseline intent (top quintile by response score: +11.7 pp vs. about +7 pp elsewhere). This is reported as found: whether uplift modeling pays off has to be tested per campaign.
+- **Targeting decides profit near break-even.** With illustrative economics (\$10 per incremental visit, \$0.80 per offer), e-mailing everyone loses about \$43 per 1,000 customers while the top 15–20% earns about \$45, averaged over 10 held-out halves.
+- Choosing the men's or women's e-mail per customer (by rule or by model) did **not** measurably beat sending everyone the men's e-mail (+0.3 pp, 95% CI −0.5 to +1.0).
+
 ## Quick start
 
 ```bash
@@ -112,6 +125,7 @@ sim.holdout_truth  # the effect a geo experiment should recover
 - **Observed spend is clean.** In production, spend and installs come from ad platforms and an MMP with attribution noise, delays and
   privacy limits (SKAdNetwork / AdAttributionKit on iOS). Here the lab sees exact daily geo-level spend.
 - **Funnel rates are assumptions**, not benchmarks, and the funnel stops at the first payment (no renewals/LTV curve yet).
+- **Hillstrom is a 2008 US retail e-mail test**, not app users: it is used for its real randomization, and its lessons are about method, not Fotosfy's numbers. The notebook downloads it (~4 MB) from MineThatData and checks its SHA-256.
 - **Methods that work here can still fail in production** when their identification assumptions break (parallel trends, no manipulation at the cutoff, randomization).
   Each notebook states those assumptions and what would break them.
 
