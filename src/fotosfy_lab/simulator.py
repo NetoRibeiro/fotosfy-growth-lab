@@ -1,4 +1,4 @@
-"""Simulated user-acquisition (UA) environment for Fotosfy, a photo app planned for launch.
+"""Simulated user-acquisition (UA) environment for Fotosfy, a photo app. No real app data.
 
 Every number produced here is synthetic. What makes the simulator useful is that its causal
 structure is known: each channel's true carryover (adstock), saturation curve and incremental
@@ -44,7 +44,7 @@ class ChannelParams:
 
 @dataclass(frozen=True)
 class CountryParams:
-    """Market and funnel assumptions for one launch country (hypothetical figures)."""
+    """Market and funnel assumptions for one country (hypothetical figures)."""
 
     code: str
     n_geos: int
@@ -86,12 +86,12 @@ WEEKLY_PATTERN = np.array([0.92, 0.90, 0.92, 0.97, 1.03, 1.15, 1.11])
 
 @dataclass(frozen=True)
 class SimulationConfig:
-    start: str = "2027-01-04"  # a Monday; dates are illustrative (planned launch)
+    start: str = "2027-01-04"  # a Monday; dates are illustrative
     n_days: int = 730
     seed: int = 42
     channels: tuple[ChannelParams, ...] = DEFAULT_CHANNELS
     countries: tuple[CountryParams, ...] = DEFAULT_COUNTRIES
-    organic_base: float = 1500.0  # national organic installs/day at launch, average season
+    organic_base: float = 1500.0  # national organic installs/day at the start, average season
     organic_growth: float = 0.25  # yearly log-growth of organic demand
     annual_amplitude: float = 0.15  # December holiday peak
     install_noise_sd: float = 0.08

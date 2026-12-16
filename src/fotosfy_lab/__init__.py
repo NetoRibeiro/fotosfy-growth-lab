@@ -1,4 +1,4 @@
-"""fotosfy-growth-lab: measurement and budget-allocation playbook for a planned photo app."""
+"""fotosfy-growth-lab: measurement and budget-allocation playbook for a photo app (simulated data)."""
 
 from .simulator import (
     DEFAULT_CHANNELS,

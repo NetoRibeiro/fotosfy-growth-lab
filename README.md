@@ -1,8 +1,8 @@
 # fotosfy-growth-lab
 
-**A measurement and budget-allocation playbook for user acquisition (UA), built before launch and tested against a simulated world where the true answer is known.**
+**A measurement and budget-allocation playbook for user acquisition (UA), tested against a simulated world where the true answer is known.**
 
-Fotosfy is a photo app I plan to launch. Before spending the first dollar on paid acquisition, I want to know
+[Fotosfy](https://www.fotosfy.com) is a photo app I built and run. This lab uses a simulated version of it, with no data from the real app, to work out
 how I will forecast installs and revenue, how I will measure what each channel *really* adds, and how I will split the budget.
 This repository is that playbook.
 
@@ -36,7 +36,7 @@ Every method in this lab is scored by how close it gets to that truth, and the t
 
 ## The scenario in numbers (default seed)
 
-- 40 geos in 4 launch markets (BR, MX, US, ES), 730 days, ~3,800 installs/day of which ~52% organic.
+- 40 geos in 4 markets (BR, MX, US, ES), 730 days, ~3,800 installs/day of which ~52% organic.
 - 5 paid channels: search, social, video (flighted), ad network, influencer (flighted).
 - True marginal CPI at the planned budget ranges from about **$1.9 (influencer) to $5.1 (ad network)**, while average
   CPIs all sit between $1.5 and $1.9. Average CPI hides where the next dollar should go, and notebook 05 checks whether an MMM can see it.
@@ -146,7 +146,7 @@ sim.holdout_truth  # the effect a geo experiment should recover
 
 ## Resumo em português
 
-Laboratório de mensuração de UA para o Fotosfy, um app de fotos que pretendo lançar. Um simulador com **ground truth conhecido**
+Laboratório de mensuração de UA para o Fotosfy, meu app de fotos, que já está no ar. O laboratório não usa dados do app real. Um simulador com **ground truth conhecido**
 (adstock, saturação, sazonalidade, funil de assinatura, geo holdout) serve de base para avaliar forecasting, diff-in-diff,
 regression discontinuity, uplift modeling e alocação de orçamento via MMM. **Todos os dados do Fotosfy aqui são simulados**;
 os módulos que usam datasets públicos reais indicam isso.
